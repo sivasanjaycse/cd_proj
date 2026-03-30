@@ -1,24 +1,12 @@
-#include<stdio.h>
-#include<string.h>
-
-int main() {
-    int x=1;
-    float f;
-    int a=3;
-    int x;
-    a = x * 3 + 5;
-    if(x>a) {
-        printf("Hi!");
-        a = x * 3 + 100;
-        if(x>a) {
-            printf("Hi!");
-            a = x * 3 + 100;
-        }
-        else {
-            x = a * 3 + 100;
-        }
+#include <stdio.h>
+முழுஎண் main() {
+    எழுத்து initial = 'A';
+    முழுஎண் i;
+    
+    சுழல் (i = 5; i != 0; i--) {
+        initial = 'Z';
     }
-    else {
-        x = a * 3 + 100;
-    }
+    
+    பதிப்பி("Loop and Character Operations Finished");
+    திரும்பு 1;
 }
