@@ -68,124 +68,79 @@
 /* First part of user prologue.  */
 #line 1 "parser.y"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+    #include<stdio.h>
+    #include<string.h>
+    #include<stdlib.h>
+    #include<ctype.h>
+    #include"lex.yy.c"
+    void yyerror(const char *s);
+    int yylex();
+    int yywrap();
+    void add(char);
+    void insert_type();
+    int search(char *);
+    void insert_type();
+    void print_tree(struct node*);
+    void print_tree_util(struct node*, int);
+    void print_inorder(struct node *);
+    void check_declaration(char *);
+    void check_return_type(char *);
+    int check_types(char *, char *);
+    char *get_type(char *);
+    struct node* mknode(struct node *left, struct node *right, char *token);
 
-void yyerror(const char *s);
-extern int yylex();
+    /* FIX: Moved count up here so the functions below know what it is! */
+    int count=0; 
 
-/* --- 1. THE SYMBOL TABLE --- */
-struct Symbol {
-    char name[100];
-    double val;
-} symtab[100];
-int sym_count = 0;
+    /* --- ADDED EXECUTION MEMORY --- */
+    struct dataType {
+        char * id_name;
+        char * data_type;
+        char * type;
+        int line_no;
+        double exec_val; 
+    } symbol_table[40];
 
-double get_sym(char* name) {
-    for(int i=0; i<sym_count; i++) {
-        if(strcmp(symtab[i].name, name) == 0) return symtab[i].val;
-    }
-    return 0.0;
-}
-
-void set_sym(char* name, double val) {
-    for(int i=0; i<sym_count; i++) {
-        if(strcmp(symtab[i].name, name) == 0) { 
-            symtab[i].val = val; 
-            return; 
+    void set_exec_val(char* name, double val) {
+        for(int i=0; i<count; i++) {
+            if(strcmp(symbol_table[i].id_name, name)==0) {
+                symbol_table[i].exec_val = val; return;
+            }
         }
     }
-    strcpy(symtab[sym_count].name, name);
-    symtab[sym_count].val = val;
-    sym_count++;
-}
 
-/* --- 2. AST NODE STRUCTURE --- */
-typedef enum {
-    N_PROG, N_ASSIGN, N_IF, N_WHILE, N_PRINT,
-    N_ADD, N_SUB, N_MUL, N_DIV,
-    N_LT, N_GT, N_EQ, N_LE, N_GE, N_NEQ,
-    N_ID, N_NUM
-} NodeType;
-
-typedef struct ASTNode {
-    NodeType type;
-    struct ASTNode *left;
-    struct ASTNode *right;
-    struct ASTNode *cond;
-    struct ASTNode *true_branch;
-    struct ASTNode *false_branch;
-    double val;
-    char* strval;
-} ASTNode;
-
-ASTNode* root;
-
-/* FIX: Changed malloc to calloc to guarantee zeroed-out memory safety */
-ASTNode* makeNode(NodeType type, ASTNode* left, ASTNode* right) {
-    ASTNode* node = (ASTNode*)calloc(1, sizeof(ASTNode)); 
-    node->type = type; node->left = left; node->right = right;
-    return node;
-}
-
-ASTNode* makeControlNode(NodeType type, ASTNode* cond, ASTNode* true_b, ASTNode* false_b) {
-    ASTNode* node = (ASTNode*)calloc(1, sizeof(ASTNode));
-    node->type = type; node->cond = cond; 
-    node->true_branch = true_b; node->false_branch = false_b;
-    return node;
-}
-
-ASTNode* makeLeaf(NodeType type, double val, char* strval) {
-    ASTNode* node = (ASTNode*)calloc(1, sizeof(ASTNode));
-    node->type = type; node->val = val; node->strval = strval;
-    return node;
-}
-
-/* --- 3. THE EXECUTION ENGINE --- */
-double execute_tree(ASTNode* node) {
-    if (!node) return 0.0;
-
-    switch(node->type) {
-        case N_PROG: execute_tree(node->left); execute_tree(node->right); return 0.0;
-        
-        case N_NUM: return node->val;
-        case N_ID: return get_sym(node->strval);
-        case N_ADD: return execute_tree(node->left) + execute_tree(node->right);
-        case N_SUB: return execute_tree(node->left) - execute_tree(node->right);
-        case N_MUL: return execute_tree(node->left) * execute_tree(node->right);
-        case N_DIV: return execute_tree(node->left) / execute_tree(node->right);
-        
-        /* FIX: Explicitly cast Relational results to 1.0 or 0.0 to prevent C cast errors */
-        case N_LT:  return (execute_tree(node->left) < execute_tree(node->right)) ? 1.0 : 0.0;
-        case N_GT:  return (execute_tree(node->left) > execute_tree(node->right)) ? 1.0 : 0.0;
-        case N_EQ:  return (execute_tree(node->left) == execute_tree(node->right)) ? 1.0 : 0.0;
-        case N_NEQ: return (execute_tree(node->left) != execute_tree(node->right)) ? 1.0 : 0.0;
-        case N_LE:  return (execute_tree(node->left) <= execute_tree(node->right)) ? 1.0 : 0.0;
-        case N_GE:  return (execute_tree(node->left) >= execute_tree(node->right)) ? 1.0 : 0.0;
-        
-        case N_ASSIGN: 
-            set_sym(node->left->strval, execute_tree(node->right)); 
-            return 0.0;
-            
-        case N_PRINT:
-            printf(">> %s = %.2f\n", node->left->strval, get_sym(node->left->strval));
-            return 0.0;
-
-        /* FIX: Explicit != 0.0 check ensures C properly triggers the block */
-        case N_IF:
-            if (execute_tree(node->cond) != 0.0) { execute_tree(node->true_branch); } 
-            else if (node->false_branch)         { execute_tree(node->false_branch); }
-            return 0.0;
-            
-        case N_WHILE:
-            while (execute_tree(node->cond) != 0.0) { execute_tree(node->true_branch); }
-            return 0.0;
+    double get_exec_val(char* name) {
+        for(int i=0; i<count; i++) {
+            if(strcmp(symbol_table[i].id_name, name)==0) {
+                return symbol_table[i].exec_val;
+            }
+        }
+        return 0.0;
     }
-    return 0.0;
-}
+    /* ------------------------------ */
 
-#line 189 "y.tab.c"
+    int q;
+    char type[10];
+    extern int countn;
+    struct node *head;
+    int sem_errors=0;
+    int ic_idx=0;
+    int temp_var=0;
+    int label=0;
+    int is_for=0;
+    char buff[100];
+    char errors[10][100];
+    char reserved[10][10] = {"int", "float", "char", "void", "if", "else", "for", "main", "return", "include"};
+    char icg[50][100];
+
+    struct node { 
+        struct node *left; 
+        struct node *right; 
+        char *token; 
+    };
+
+
+#line 144 "y.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -233,67 +188,99 @@ extern int yydebug;
 # define YYTOKENTYPE
   enum yytokentype
   {
-    ID = 258,
-    STRING_LIT = 259,
-    INT_LIT = 260,
-    FLOAT_LIT = 261,
-    INT_TYPE = 262,
-    FLOAT_TYPE = 263,
-    STRING_TYPE = 264,
-    IF = 265,
-    ELSE = 266,
-    WHILE = 267,
-    PRINT = 268,
-    EQ = 269,
-    NEQ = 270,
-    LE = 271,
-    GE = 272,
-    LT = 273,
-    GT = 274,
-    ADD = 275,
-    SUB = 276,
-    MUL = 277,
-    DIV = 278,
-    ASSIGN = 279,
-    LOWER_THAN_ELSE = 280
+    VOID = 258,
+    CHARACTER = 259,
+    PRINTFF = 260,
+    SCANFF = 261,
+    INT = 262,
+    FLOAT = 263,
+    CHAR = 264,
+    FOR = 265,
+    IF = 266,
+    ELSE = 267,
+    TRUE = 268,
+    FALSE = 269,
+    NUMBER = 270,
+    FLOAT_NUM = 271,
+    ID = 272,
+    LE = 273,
+    GE = 274,
+    EQ = 275,
+    NE = 276,
+    GT = 277,
+    LT = 278,
+    AND = 279,
+    OR = 280,
+    STR = 281,
+    ADD = 282,
+    MULTIPLY = 283,
+    DIVIDE = 284,
+    SUBTRACT = 285,
+    UNARY = 286,
+    INCLUDE = 287,
+    RETURN = 288
   };
 #endif
 /* Tokens.  */
-#define ID 258
-#define STRING_LIT 259
-#define INT_LIT 260
-#define FLOAT_LIT 261
-#define INT_TYPE 262
-#define FLOAT_TYPE 263
-#define STRING_TYPE 264
-#define IF 265
-#define ELSE 266
-#define WHILE 267
-#define PRINT 268
-#define EQ 269
-#define NEQ 270
-#define LE 271
-#define GE 272
-#define LT 273
-#define GT 274
-#define ADD 275
-#define SUB 276
-#define MUL 277
-#define DIV 278
-#define ASSIGN 279
-#define LOWER_THAN_ELSE 280
+#define VOID 258
+#define CHARACTER 259
+#define PRINTFF 260
+#define SCANFF 261
+#define INT 262
+#define FLOAT 263
+#define CHAR 264
+#define FOR 265
+#define IF 266
+#define ELSE 267
+#define TRUE 268
+#define FALSE 269
+#define NUMBER 270
+#define FLOAT_NUM 271
+#define ID 272
+#define LE 273
+#define GE 274
+#define EQ 275
+#define NE 276
+#define GT 277
+#define LT 278
+#define AND 279
+#define OR 280
+#define STR 281
+#define ADD 282
+#define MULTIPLY 283
+#define DIVIDE 284
+#define SUBTRACT 285
+#define UNARY 286
+#define INCLUDE 287
+#define RETURN 288
 
 /* Value type.  */
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 120 "parser.y"
+#line 75 "parser.y"
+ 
+        struct var_name { 
+            char name[100]; 
+            struct node* nd;
+        } nd_obj;
 
-    double val;
-    char* str;
-    struct ASTNode* node;
+        struct var_name2 { 
+            char name[100]; 
+            struct node* nd;
+            char type[5];
+            double eval; /* Added to pass calculated math values up the tree */
+        } nd_obj2; 
 
-#line 297 "y.tab.c"
+        struct var_name3 {
+            char name[100];
+            struct node* nd;
+            char if_body[5];
+            char else_body[5];
+        } nd_obj3;
+    
+
+#line 284 "y.tab.c"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -610,21 +597,21 @@ union yyalloc
 #endif /* !YYCOPY_NEEDED */
 
 /* YYFINAL -- State number of the termination state.  */
-#define YYFINAL  16
+#define YYFINAL  5
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   87
+#define YYLAST   139
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  31
+#define YYNTOKENS  42
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  6
+#define YYNNTS  28
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  25
+#define YYNRULES  59
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  68
+#define YYNSTATES  109
 
 #define YYUNDEFTOK  2
-#define YYMAXUTOK   280
+#define YYMAXUTOK   288
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -639,16 +626,16 @@ static const yytype_int8 yytranslate[] =
        0,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-      27,    28,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,     2,     2,     2,     2,     2,     2,    26,
-       2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
+       2,     2,     2,     2,     2,     2,     2,     2,    40,     2,
+      34,    35,     2,     2,    39,     2,     2,     2,     2,     2,
+       2,     2,     2,     2,     2,     2,     2,     2,     2,    38,
+       2,    41,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,    29,     2,    30,     2,     2,     2,     2,
+       2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
+       2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
+       2,     2,     2,    36,     2,    37,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
@@ -664,16 +651,19 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     1,     2,     3,     4,
        5,     6,     7,     8,     9,    10,    11,    12,    13,    14,
       15,    16,    17,    18,    19,    20,    21,    22,    23,    24,
-      25
+      25,    26,    27,    28,    29,    30,    31,    32,    33
 };
 
 #if YYDEBUG
   /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
-static const yytype_uint8 yyrline[] =
+static const yytype_int16 yyrline[] =
 {
-       0,   141,   141,   145,   146,   150,   151,   152,   153,   154,
-     157,   160,   166,   167,   168,   169,   170,   171,   172,   173,
-     177,   178,   179,   180,   181,   182
+       0,   103,   103,   109,   110,   110,   113,   116,   117,   118,
+     119,   122,   122,   130,   130,   130,   130,   135,   136,   137,
+     137,   142,   142,   152,   152,   153,   156,   169,   170,   171,
+     174,   174,   210,   210,   254,   254,   255,   255,   268,   284,
+     285,   288,   336,   339,   340,   341,   342,   345,   346,   347,
+     348,   349,   350,   353,   354,   355,   356,   359,   359,   360
 };
 #endif
 
@@ -682,12 +672,15 @@ static const yytype_uint8 yyrline[] =
    First, the terminals, then, starting at YYNTOKENS, nonterminals.  */
 static const char *const yytname[] =
 {
-  "$end", "error", "$undefined", "ID", "STRING_LIT", "INT_LIT",
-  "FLOAT_LIT", "INT_TYPE", "FLOAT_TYPE", "STRING_TYPE", "IF", "ELSE",
-  "WHILE", "PRINT", "EQ", "NEQ", "LE", "GE", "LT", "GT", "ADD", "SUB",
-  "MUL", "DIV", "ASSIGN", "LOWER_THAN_ELSE", "';'", "'('", "')'", "'{'",
-  "'}'", "$accept", "program", "statements", "statement", "expr",
-  "rel_expr", YY_NULLPTR
+  "$end", "error", "$undefined", "VOID", "CHARACTER", "PRINTFF", "SCANFF",
+  "INT", "FLOAT", "CHAR", "FOR", "IF", "ELSE", "TRUE", "FALSE", "NUMBER",
+  "FLOAT_NUM", "ID", "LE", "GE", "EQ", "NE", "GT", "LT", "AND", "OR",
+  "STR", "ADD", "MULTIPLY", "DIVIDE", "SUBTRACT", "UNARY", "INCLUDE",
+  "RETURN", "'('", "')'", "'{'", "'}'", "';'", "','", "'&'", "'='",
+  "$accept", "program", "headers", "$@1", "main", "datatype", "body",
+  "$@2", "$@3", "$@4", "$@5", "$@6", "$@7", "else", "$@8", "condition",
+  "statement", "$@9", "$@10", "$@11", "$@12", "init", "expression",
+  "arithmetic", "relop", "value", "return", "$@13", YY_NULLPTR
 };
 #endif
 
@@ -698,17 +691,18 @@ static const yytype_int16 yytoknum[] =
 {
        0,   256,   257,   258,   259,   260,   261,   262,   263,   264,
      265,   266,   267,   268,   269,   270,   271,   272,   273,   274,
-     275,   276,   277,   278,   279,   280,    59,    40,    41,   123,
-     125
+     275,   276,   277,   278,   279,   280,   281,   282,   283,   284,
+     285,   286,   287,   288,    40,    41,   123,   125,    59,    44,
+      38,    61
 };
 # endif
 
-#define YYPACT_NINF (-24)
+#define YYPACT_NINF (-48)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
 
-#define YYTABLE_NINF (-1)
+#define YYTABLE_NINF (-37)
 
 #define yytable_value_is_error(Yyn) \
   0
@@ -717,13 +711,17 @@ static const yytype_int16 yytoknum[] =
      STATE-NUM.  */
 static const yytype_int8 yypact[] =
 {
-      32,   -23,     1,    11,    -1,     9,    25,    37,   -24,    32,
-       0,    14,    17,     0,     0,    20,   -24,   -24,   -24,   -24,
-     -24,     0,    47,     0,     0,    43,    15,    19,   -24,   -11,
-       0,     0,     0,     0,   -24,    54,    61,     0,     0,     0,
-       0,     0,     0,    22,    23,   -24,   -15,   -15,   -24,   -24,
-     -24,   -24,    -2,    -2,    -2,    -2,    -2,    -2,    32,    32,
-      18,    24,    42,   -24,    26,    32,    41,   -24
+     -21,   -48,    28,    30,   -48,   -48,   -48,   -48,   -48,   -48,
+     -21,   -22,    15,     7,   -48,     8,    89,   -48,   -48,   -48,
+     -48,     0,    18,    29,    60,    21,    14,    26,    27,    38,
+      32,   103,    43,   -48,   -48,   -48,    89,    45,   -48,    76,
+      78,    72,    97,    10,   -48,   -48,   -48,   -48,   -48,   -48,
+      10,   -48,    64,    10,   -48,    73,    68,    71,   -48,   -48,
+     -48,   -48,   -48,   -48,    80,   103,    58,   -48,    58,    10,
+     -48,    79,    81,    87,    97,   -48,    10,   -48,   -48,   -48,
+     -48,    10,   -48,   -48,   -48,    99,    90,    82,   -48,    58,
+      94,    72,    89,    92,    96,    -1,   -48,    98,   -48,    89,
+     120,    12,   -48,   -48,   -48,   100,    89,    47,   -48
 };
 
   /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -731,25 +729,33 @@ static const yytype_int8 yypact[] =
      means the default is an error.  */
 static const yytype_int8 yydefact[] =
 {
-       4,     0,     0,     0,     0,     0,     0,     0,     2,     4,
-       0,     0,     0,     0,     0,     0,     1,     3,    16,    17,
-      18,     0,     0,     0,     0,     0,     0,     0,     8,     0,
-       0,     0,     0,     0,     7,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,    19,    12,    13,    14,    15,
-       5,     6,    20,    21,    24,    25,    22,    23,     4,     4,
-       0,     0,     9,    11,     0,     4,     0,    10
+       0,     4,     0,     0,     5,     1,    10,     7,     8,     9,
+       3,     0,     0,     0,     6,     0,     0,    19,    21,    11,
+      13,    34,     0,     0,    59,     0,     0,     0,     0,     0,
+       0,     0,     0,    38,    30,    57,    18,     0,    17,     0,
+       0,     0,    29,     0,    49,    50,    51,    52,    48,    47,
+       0,    37,    40,     0,     2,     0,     0,     0,    55,    27,
+      28,    53,    54,    56,     0,     0,    33,    42,    35,     0,
+      31,     0,     0,     0,    29,    14,     0,    43,    45,    46,
+      44,     0,    39,    58,    20,     0,     0,     0,    26,    41,
+       0,     0,     0,     0,     0,     0,    22,     0,    15,     0,
+      25,     0,    23,    16,    12,     0,     0,     0,    24
 };
 
   /* YYPGOTO[NTERM-NUM].  */
-static const yytype_int8 yypgoto[] =
+static const yytype_int16 yypgoto[] =
 {
-     -24,   -24,    -9,   -24,    -8,    58
+     -48,   -48,   133,   -48,   -48,   132,   -16,   -48,   -48,   -48,
+     -48,   -48,   -48,   -48,   -48,    63,   -40,   -48,   -48,   -48,
+     -48,   -48,   -47,   -48,    74,   -29,   -48,   -48
 };
 
   /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_int8 yydefgoto[] =
 {
-      -1,     7,     8,     9,    25,    26
+      -1,     2,    10,     4,    11,    23,    36,    28,    29,    87,
+     100,    26,    27,   103,   105,    64,    25,    52,    30,    31,
+      32,    70,    66,    81,    50,    67,    37,    53
 };
 
   /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -757,57 +763,77 @@ static const yytype_int8 yydefgoto[] =
      number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int8 yytable[] =
 {
-      17,    10,    22,    18,    11,    19,    20,    32,    33,    30,
-      31,    32,    33,    29,    12,    35,    36,    45,    30,    31,
-      32,    33,    46,    47,    48,    49,    13,    21,    15,    52,
-      53,    54,    55,    56,    57,     1,    14,    16,    23,     2,
-       3,    24,     4,    43,     5,     6,    28,    44,    62,    60,
-      61,    58,    59,    64,    63,    65,    66,    37,    38,    39,
-      40,    41,    42,    30,    31,    32,    33,    30,    31,    32,
-      33,    67,    27,    34,    30,    31,    32,    33,     0,     0,
-      50,    30,    31,    32,    33,     0,     0,    51
+      24,    57,     6,    68,    17,    18,     7,     8,     9,    19,
+      20,     1,    13,    65,    58,     6,    21,    17,    18,     7,
+       8,     9,    19,    20,    71,    61,    62,    63,     5,    21,
+      22,   -36,    14,     6,    89,    33,    98,     7,     8,     9,
+      82,   -32,    15,    22,    16,    65,    34,    88,    39,   104,
+       6,    94,    17,    18,     7,     8,     9,    19,    20,    38,
+      40,    41,     1,     6,    21,    17,    18,     7,     8,     9,
+      19,    20,    42,    43,    51,     6,    95,    21,    22,     7,
+       8,     9,    54,   101,   108,    77,    78,    79,    80,    21,
+     107,    22,     6,    35,    17,    18,     7,     8,     9,    19,
+      20,    58,    55,    22,    56,    69,    21,    73,    72,    74,
+      59,    60,    61,    62,    63,    75,    90,    83,    92,    84,
+      22,    44,    45,    46,    47,    48,    49,    85,    91,    93,
+      96,    97,   102,     3,    99,    12,   106,    86,     0,    76
 };
 
 static const yytype_int8 yycheck[] =
 {
-       9,    24,    10,     3,     3,     5,     6,    22,    23,    20,
-      21,    22,    23,    21,     3,    23,    24,    28,    20,    21,
-      22,    23,    30,    31,    32,    33,    27,    27,     3,    37,
-      38,    39,    40,    41,    42,     3,    27,     0,    24,     7,
-       8,    24,    10,    28,    12,    13,    26,    28,    30,    58,
-      59,    29,    29,    11,    30,    29,    65,    14,    15,    16,
-      17,    18,    19,    20,    21,    22,    23,    20,    21,    22,
-      23,    30,    14,    26,    20,    21,    22,    23,    -1,    -1,
-      26,    20,    21,    22,    23,    -1,    -1,    26
+      16,    41,     3,    50,     5,     6,     7,     8,     9,    10,
+      11,    32,    34,    42,     4,     3,    17,     5,     6,     7,
+       8,     9,    10,    11,    53,    15,    16,    17,     0,    17,
+      31,    31,    17,     3,    81,    17,    37,     7,     8,     9,
+      69,    41,    35,    31,    36,    74,    17,    76,    34,    37,
+       3,    91,     5,     6,     7,     8,     9,    10,    11,    38,
+      34,    34,    32,     3,    17,     5,     6,     7,     8,     9,
+      10,    11,    34,    41,    31,     3,    92,    17,    31,     7,
+       8,     9,    37,    99,    37,    27,    28,    29,    30,    17,
+     106,    31,     3,    33,     5,     6,     7,     8,     9,    10,
+      11,     4,    26,    31,    26,    41,    17,    39,    35,    38,
+      13,    14,    15,    16,    17,    35,    17,    38,    36,    38,
+      31,    18,    19,    20,    21,    22,    23,    40,    38,    35,
+      38,    35,    12,     0,    36,     3,    36,    74,    -1,    65
 };
 
   /* YYSTOS[STATE-NUM] -- The (internal number of the) accessing
      symbol of state STATE-NUM.  */
 static const yytype_int8 yystos[] =
 {
-       0,     3,     7,     8,    10,    12,    13,    32,    33,    34,
-      24,     3,     3,    27,    27,     3,     0,    33,     3,     5,
-       6,    27,    35,    24,    24,    35,    36,    36,    26,    35,
-      20,    21,    22,    23,    26,    35,    35,    14,    15,    16,
-      17,    18,    19,    28,    28,    28,    35,    35,    35,    35,
-      26,    26,    35,    35,    35,    35,    35,    35,    29,    29,
-      33,    33,    30,    30,    11,    29,    33,    30
+       0,    32,    43,    44,    45,     0,     3,     7,     8,     9,
+      44,    46,    47,    34,    17,    35,    36,     5,     6,    10,
+      11,    17,    31,    47,    48,    58,    53,    54,    49,    50,
+      60,    61,    62,    17,    17,    33,    48,    68,    38,    34,
+      34,    34,    34,    41,    18,    19,    20,    21,    22,    23,
+      66,    31,    59,    69,    37,    26,    26,    58,     4,    13,
+      14,    15,    16,    17,    57,    67,    64,    67,    64,    41,
+      63,    67,    35,    39,    38,    35,    66,    27,    28,    29,
+      30,    65,    67,    38,    38,    40,    57,    51,    67,    64,
+      17,    38,    36,    35,    58,    48,    38,    35,    37,    36,
+      52,    48,    12,    55,    37,    56,    36,    48,    37
 };
 
   /* YYR1[YYN] -- Symbol number of symbol that rule YYN derives.  */
 static const yytype_int8 yyr1[] =
 {
-       0,    31,    32,    33,    33,    34,    34,    34,    34,    34,
-      34,    34,    35,    35,    35,    35,    35,    35,    35,    35,
-      36,    36,    36,    36,    36,    36
+       0,    42,    43,    44,    45,    44,    46,    47,    47,    47,
+      47,    49,    48,    50,    51,    52,    48,    48,    48,    53,
+      48,    54,    48,    56,    55,    55,    57,    57,    57,    57,
+      59,    58,    60,    58,    61,    58,    62,    58,    58,    63,
+      63,    64,    64,    65,    65,    65,    65,    66,    66,    66,
+      66,    66,    66,    67,    67,    67,    67,    69,    68,    68
 };
 
   /* YYR2[YYN] -- Number of symbols on the right hand side of rule YYN.  */
 static const yytype_int8 yyr2[] =
 {
-       0,     2,     1,     2,     0,     5,     5,     4,     3,     7,
-      11,     7,     3,     3,     3,     3,     1,     1,     1,     3,
-       3,     3,     3,     3,     3,     3
+       0,     2,     8,     2,     0,     2,     2,     1,     1,     1,
+       1,     0,    12,     0,     0,     0,    11,     2,     2,     0,
+       6,     0,     9,     0,     5,     0,     3,     1,     1,     0,
+       0,     4,     0,     4,     0,     4,     0,     3,     2,     2,
+       0,     3,     1,     1,     1,     1,     1,     1,     1,     1,
+       1,     1,     1,     1,     1,     1,     1,     0,     4,     0
 };
 
 
@@ -1503,157 +1529,482 @@ yyreduce:
   switch (yyn)
     {
   case 2:
-#line 141 "parser.y"
-               { root = (yyvsp[0].node); }
-#line 1509 "y.tab.c"
+#line 103 "parser.y"
+                                                  { 
+    (yyvsp[-6].nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, (yyvsp[-1].nd_obj).nd, "main"); (yyval.nd_obj).nd = mknode((yyvsp[-7].nd_obj).nd, (yyvsp[-6].nd_obj).nd, "program"); 
+    head = (yyval.nd_obj).nd;
+}
+#line 1538 "y.tab.c"
     break;
 
   case 3:
-#line 145 "parser.y"
-                         { (yyval.node) = makeNode(N_PROG, (yyvsp[-1].node), (yyvsp[0].node)); }
-#line 1515 "y.tab.c"
+#line 109 "parser.y"
+                         { (yyval.nd_obj).nd = mknode((yyvsp[-1].nd_obj).nd, (yyvsp[0].nd_obj).nd, "headers"); }
+#line 1544 "y.tab.c"
     break;
 
   case 4:
-#line 146 "parser.y"
-                  { (yyval.node) = NULL; }
-#line 1521 "y.tab.c"
+#line 110 "parser.y"
+          { add('H'); }
+#line 1550 "y.tab.c"
     break;
 
   case 5:
-#line 150 "parser.y"
-                                { (yyval.node) = makeNode(N_ASSIGN, makeLeaf(N_ID, 0, (yyvsp[-3].str)), (yyvsp[-1].node)); }
-#line 1527 "y.tab.c"
+#line 110 "parser.y"
+                        { (yyval.nd_obj).nd = mknode(NULL, NULL, (yyvsp[-1].nd_obj).name); }
+#line 1556 "y.tab.c"
     break;
 
   case 6:
-#line 151 "parser.y"
-                                    { (yyval.node) = makeNode(N_ASSIGN, makeLeaf(N_ID, 0, (yyvsp[-3].str)), (yyvsp[-1].node)); }
-#line 1533 "y.tab.c"
+#line 113 "parser.y"
+                  { add('F'); }
+#line 1562 "y.tab.c"
     break;
 
   case 7:
-#line 152 "parser.y"
-                         { (yyval.node) = makeNode(N_ASSIGN, makeLeaf(N_ID, 0, (yyvsp[-3].str)), (yyvsp[-1].node)); }
-#line 1539 "y.tab.c"
+#line 116 "parser.y"
+              { insert_type(); }
+#line 1568 "y.tab.c"
     break;
 
   case 8:
-#line 153 "parser.y"
-                   { (yyval.node) = makeNode(N_PRINT, makeLeaf(N_ID, 0, (yyvsp[-1].str)), NULL); }
-#line 1545 "y.tab.c"
+#line 117 "parser.y"
+        { insert_type(); }
+#line 1574 "y.tab.c"
     break;
 
   case 9:
-#line 154 "parser.y"
-                                                                   { 
-        (yyval.node) = makeControlNode(N_IF, (yyvsp[-4].node), (yyvsp[-1].node), NULL); 
-    }
-#line 1553 "y.tab.c"
+#line 118 "parser.y"
+       { insert_type(); }
+#line 1580 "y.tab.c"
     break;
 
   case 10:
-#line 157 "parser.y"
-                                                                     { 
-        (yyval.node) = makeControlNode(N_IF, (yyvsp[-8].node), (yyvsp[-5].node), (yyvsp[-1].node)); 
-    }
-#line 1561 "y.tab.c"
+#line 119 "parser.y"
+       { insert_type(); }
+#line 1586 "y.tab.c"
     break;
 
   case 11:
-#line 160 "parser.y"
-                                                { 
-        (yyval.node) = makeControlNode(N_WHILE, (yyvsp[-4].node), (yyvsp[-1].node), NULL); 
-    }
-#line 1569 "y.tab.c"
+#line 122 "parser.y"
+          { add('K'); is_for = 1; }
+#line 1592 "y.tab.c"
     break;
 
   case 12:
-#line 166 "parser.y"
-                    { (yyval.node) = makeNode(N_ADD, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1575 "y.tab.c"
-    break;
-
-  case 13:
-#line 167 "parser.y"
-                    { (yyval.node) = makeNode(N_SUB, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1581 "y.tab.c"
-    break;
-
-  case 14:
-#line 168 "parser.y"
-                    { (yyval.node) = makeNode(N_MUL, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1587 "y.tab.c"
-    break;
-
-  case 15:
-#line 169 "parser.y"
-                    { (yyval.node) = makeNode(N_DIV, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1593 "y.tab.c"
-    break;
-
-  case 16:
-#line 170 "parser.y"
-                    { (yyval.node) = makeLeaf(N_ID, 0, (yyvsp[0].str)); }
-#line 1599 "y.tab.c"
-    break;
-
-  case 17:
-#line 171 "parser.y"
-                    { (yyval.node) = makeLeaf(N_NUM, (yyvsp[0].val), NULL); }
+#line 122 "parser.y"
+                                                                                               { 
+    struct node *temp = mknode((yyvsp[-6].nd_obj3).nd, (yyvsp[-4].nd_obj).nd, "CONDITION"); 
+    struct node *temp2 = mknode((yyvsp[-8].nd_obj).nd, temp, "CONDITION"); 
+    (yyval.nd_obj).nd = mknode(temp2, (yyvsp[-1].nd_obj).nd, (yyvsp[-11].nd_obj).name); 
+    sprintf(icg[ic_idx++], buff);
+    sprintf(icg[ic_idx++], "JUMP to %s\n", (yyvsp[-6].nd_obj3).if_body);
+    sprintf(icg[ic_idx++], "\nLABEL %s:\n", (yyvsp[-6].nd_obj3).else_body);
+}
 #line 1605 "y.tab.c"
     break;
 
-  case 18:
-#line 172 "parser.y"
-                    { (yyval.node) = makeLeaf(N_NUM, (yyvsp[0].val), NULL); }
+  case 13:
+#line 130 "parser.y"
+     { add('K'); is_for = 0; }
 #line 1611 "y.tab.c"
     break;
 
-  case 19:
-#line 173 "parser.y"
-                    { (yyval.node) = (yyvsp[-1].node); }
+  case 14:
+#line 130 "parser.y"
+                                                 { sprintf(icg[ic_idx++], "\nLABEL %s:\n", (yyvsp[-1].nd_obj3).if_body); }
 #line 1617 "y.tab.c"
     break;
 
-  case 20:
-#line 177 "parser.y"
-                    { (yyval.node) = makeNode(N_EQ, (yyvsp[-2].node), (yyvsp[0].node)); }
+  case 15:
+#line 130 "parser.y"
+                                                                                                                       { sprintf(icg[ic_idx++], "\nLABEL %s:\n", (yyvsp[-5].nd_obj3).else_body); }
 #line 1623 "y.tab.c"
     break;
 
+  case 16:
+#line 130 "parser.y"
+                                                                                                                                                                                       { 
+    struct node *iff = mknode((yyvsp[-7].nd_obj3).nd, (yyvsp[-3].nd_obj).nd, (yyvsp[-10].nd_obj).name); 
+    (yyval.nd_obj).nd = mknode(iff, (yyvsp[0].nd_obj).nd, "if-else"); 
+    sprintf(icg[ic_idx++], "GOTO next\n");
+}
+#line 1633 "y.tab.c"
+    break;
+
+  case 17:
+#line 135 "parser.y"
+                { (yyval.nd_obj).nd = (yyvsp[-1].nd_obj).nd; }
+#line 1639 "y.tab.c"
+    break;
+
+  case 18:
+#line 136 "parser.y"
+            { (yyval.nd_obj).nd = mknode((yyvsp[-1].nd_obj).nd, (yyvsp[0].nd_obj).nd, "statements"); }
+#line 1645 "y.tab.c"
+    break;
+
+  case 19:
+#line 137 "parser.y"
+          { add('K'); }
+#line 1651 "y.tab.c"
+    break;
+
+  case 20:
+#line 137 "parser.y"
+                                        { 
+    (yyval.nd_obj).nd = mknode(NULL, NULL, "printf"); 
+    /* EXECUTION: Print the string instantly */
+    printf("\n>> [EXECUTION OUT]: %s\n", (yyvsp[-2].nd_obj).name); 
+}
+#line 1661 "y.tab.c"
+    break;
+
   case 21:
-#line 178 "parser.y"
-                    { (yyval.node) = makeNode(N_NEQ, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1629 "y.tab.c"
+#line 142 "parser.y"
+         { add('K'); }
+#line 1667 "y.tab.c"
     break;
 
   case 22:
-#line 179 "parser.y"
-                    { (yyval.node) = makeNode(N_LT, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1635 "y.tab.c"
+#line 142 "parser.y"
+                                                  { 
+    (yyval.nd_obj).nd = mknode(NULL, NULL, "scanf"); 
+    /* EXECUTION: Ask user for input and save it to memory */
+    double temp_input;
+    printf("\n>> [EXECUTION IN] Enter value for %s: ", (yyvsp[-2].nd_obj).name);
+    scanf("%lf", &temp_input);
+    set_exec_val((yyvsp[-2].nd_obj).name, temp_input);
+}
+#line 1680 "y.tab.c"
     break;
 
   case 23:
-#line 180 "parser.y"
-                    { (yyval.node) = makeNode(N_GT, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1641 "y.tab.c"
+#line 152 "parser.y"
+           { add('K'); }
+#line 1686 "y.tab.c"
     break;
 
   case 24:
-#line 181 "parser.y"
-                    { (yyval.node) = makeNode(N_LE, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1647 "y.tab.c"
+#line 152 "parser.y"
+                                      { (yyval.nd_obj).nd = mknode(NULL, (yyvsp[-1].nd_obj).nd, (yyvsp[-4].nd_obj).name); }
+#line 1692 "y.tab.c"
     break;
 
   case 25:
-#line 182 "parser.y"
-                    { (yyval.node) = makeNode(N_GE, (yyvsp[-2].node), (yyvsp[0].node)); }
-#line 1653 "y.tab.c"
+#line 153 "parser.y"
+  { (yyval.nd_obj).nd = NULL; }
+#line 1698 "y.tab.c"
+    break;
+
+  case 26:
+#line 156 "parser.y"
+                             { 
+    (yyval.nd_obj3).nd = mknode((yyvsp[-2].nd_obj2).nd, (yyvsp[0].nd_obj2).nd, (yyvsp[-1].nd_obj).name); 
+    if(is_for) {
+        sprintf((yyval.nd_obj3).if_body, "L%d", label++);
+        sprintf(icg[ic_idx++], "\nLABEL %s:\n", (yyval.nd_obj3).if_body);
+        sprintf(icg[ic_idx++], "\nif NOT (%s %s %s) GOTO L%d\n", (yyvsp[-2].nd_obj2).name, (yyvsp[-1].nd_obj).name, (yyvsp[0].nd_obj2).name, label);
+        sprintf((yyval.nd_obj3).else_body, "L%d", label++);
+    } else {
+        sprintf(icg[ic_idx++], "\nif (%s %s %s) GOTO L%d else GOTO L%d\n", (yyvsp[-2].nd_obj2).name, (yyvsp[-1].nd_obj).name, (yyvsp[0].nd_obj2).name, label, label+1);
+        sprintf((yyval.nd_obj3).if_body, "L%d", label++);
+        sprintf((yyval.nd_obj3).else_body, "L%d", label++);
+    }
+}
+#line 1716 "y.tab.c"
+    break;
+
+  case 27:
+#line 169 "parser.y"
+       { add('K'); (yyval.nd_obj3).nd = NULL; }
+#line 1722 "y.tab.c"
+    break;
+
+  case 28:
+#line 170 "parser.y"
+        { add('K'); (yyval.nd_obj3).nd = NULL; }
+#line 1728 "y.tab.c"
+    break;
+
+  case 29:
+#line 171 "parser.y"
+  { (yyval.nd_obj3).nd = NULL; }
+#line 1734 "y.tab.c"
+    break;
+
+  case 30:
+#line 174 "parser.y"
+                       { add('V'); }
+#line 1740 "y.tab.c"
+    break;
+
+  case 31:
+#line 174 "parser.y"
+                                          { 
+    (yyvsp[-2].nd_obj).nd = mknode(NULL, NULL, (yyvsp[-2].nd_obj).name); 
+    int t = check_types((yyvsp[-3].nd_obj).name, (yyvsp[0].nd_obj2).type); 
+    if(t>0) { 
+        if(t == 1) {
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "floattoint"); 
+            (yyval.nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, temp, "declaration"); 
+        } 
+        else if(t == 2) { 
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "inttofloat"); 
+            (yyval.nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, temp, "declaration"); 
+        } 
+        else if(t == 3) { 
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "chartoint"); 
+            (yyval.nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, temp, "declaration"); 
+        } 
+        else if(t == 4) { 
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "inttochar"); 
+            (yyval.nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, temp, "declaration"); 
+        } 
+        else if(t == 5) { 
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "chartofloat"); 
+            (yyval.nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, temp, "declaration"); 
+        } 
+        else{
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "floattochar"); 
+            (yyval.nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, temp, "declaration"); 
+        }
+    } 
+    else { 
+        (yyval.nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, (yyvsp[0].nd_obj2).nd, "declaration"); 
+    } 
+    /* EXECUTION: Save the initial value to memory */
+    set_exec_val((yyvsp[-2].nd_obj).name, (yyvsp[0].nd_obj2).eval);
+    sprintf(icg[ic_idx++], "%s = %s\n", (yyvsp[-2].nd_obj).name, (yyvsp[0].nd_obj2).name);
+}
+#line 1781 "y.tab.c"
+    break;
+
+  case 32:
+#line 210 "parser.y"
+     { check_declaration((yyvsp[0].nd_obj).name); }
+#line 1787 "y.tab.c"
+    break;
+
+  case 33:
+#line 210 "parser.y"
+                                                    {
+    (yyvsp[-3].nd_obj).nd = mknode(NULL, NULL, (yyvsp[-3].nd_obj).name); 
+    char *id_type = get_type((yyvsp[-3].nd_obj).name); 
+    if(strcmp(id_type, (yyvsp[0].nd_obj2).type)) {
+        if(!strcmp(id_type, "int")) {
+            if(!strcmp((yyvsp[0].nd_obj2).type, "float")){
+                struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "floattoint");
+                (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, temp, "="); 
+            }
+            else{
+                struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "chartoint");
+                (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, temp, "="); 
+            }
+            
+        }
+        else if(!strcmp(id_type, "float")) {
+            if(!strcmp((yyvsp[0].nd_obj2).type, "int")){
+                struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "inttofloat");
+                (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, temp, "="); 
+            }
+            else{
+                struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "chartofloat");
+                (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, temp, "="); 
+            }
+            
+        }
+        else{
+            if(!strcmp((yyvsp[0].nd_obj2).type, "int")){
+                struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "inttochar");
+                (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, temp, "="); 
+            }
+            else{
+                struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "floattochar");
+                (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, temp, "="); 
+            }
+        }
+    }
+    else {
+        (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, (yyvsp[0].nd_obj2).nd, "="); 
+    }
+    /* EXECUTION: Update the variable in memory */
+    set_exec_val((yyvsp[-3].nd_obj).name, (yyvsp[0].nd_obj2).eval);
+    sprintf(icg[ic_idx++], "%s = %s\n", (yyvsp[-3].nd_obj).name, (yyvsp[0].nd_obj2).name);
+}
+#line 1836 "y.tab.c"
+    break;
+
+  case 34:
+#line 254 "parser.y"
+     { check_declaration((yyvsp[0].nd_obj).name); }
+#line 1842 "y.tab.c"
+    break;
+
+  case 35:
+#line 254 "parser.y"
+                                                      { (yyvsp[-3].nd_obj).nd = mknode(NULL, NULL, (yyvsp[-3].nd_obj).name); (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, (yyvsp[0].nd_obj2).nd, (yyvsp[-1].nd_obj).name); }
+#line 1848 "y.tab.c"
+    break;
+
+  case 36:
+#line 255 "parser.y"
+     { check_declaration((yyvsp[0].nd_obj).name); }
+#line 1854 "y.tab.c"
+    break;
+
+  case 37:
+#line 255 "parser.y"
+                                           { 
+    (yyvsp[-2].nd_obj).nd = mknode(NULL, NULL, (yyvsp[-2].nd_obj).name); 
+    (yyvsp[0].nd_obj).nd = mknode(NULL, NULL, (yyvsp[0].nd_obj).name); 
+    (yyval.nd_obj).nd = mknode((yyvsp[-2].nd_obj).nd, (yyvsp[0].nd_obj).nd, "ITERATOR");  
+    if(!strcmp((yyvsp[0].nd_obj).name, "++")) {
+        sprintf(buff, "t%d = %s + 1\n%s = t%d\n", temp_var, (yyvsp[-2].nd_obj).name, (yyvsp[-2].nd_obj).name, temp_var++);
+        set_exec_val((yyvsp[-2].nd_obj).name, get_exec_val((yyvsp[-2].nd_obj).name) + 1); /* EXECUTION: ++ */
+    }
+    else {
+        sprintf(buff, "t%d = %s - 1\n%s = t%d\n", temp_var, (yyvsp[-2].nd_obj).name, (yyvsp[-2].nd_obj).name, temp_var++);
+        set_exec_val((yyvsp[-2].nd_obj).name, get_exec_val((yyvsp[-2].nd_obj).name) - 1); /* EXECUTION: -- */
+    }
+}
+#line 1872 "y.tab.c"
+    break;
+
+  case 38:
+#line 268 "parser.y"
+           { 
+    check_declaration((yyvsp[0].nd_obj).name); 
+    (yyvsp[-1].nd_obj).nd = mknode(NULL, NULL, (yyvsp[-1].nd_obj).name); 
+    (yyvsp[0].nd_obj).nd = mknode(NULL, NULL, (yyvsp[0].nd_obj).name); 
+    (yyval.nd_obj).nd = mknode((yyvsp[-1].nd_obj).nd, (yyvsp[0].nd_obj).nd, "ITERATOR"); 
+    if(!strcmp((yyvsp[-1].nd_obj).name, "++")) {
+        sprintf(buff, "t%d = %s + 1\n%s = t%d\n", temp_var, (yyvsp[0].nd_obj).name, (yyvsp[0].nd_obj).name, temp_var++);
+        set_exec_val((yyvsp[0].nd_obj).name, get_exec_val((yyvsp[0].nd_obj).name) + 1); /* EXECUTION: ++ */
+    }
+    else {
+        sprintf(buff, "t%d = %s - 1\n%s = t%d\n", temp_var, (yyvsp[0].nd_obj).name, (yyvsp[0].nd_obj).name, temp_var++);
+        set_exec_val((yyvsp[0].nd_obj).name, get_exec_val((yyvsp[0].nd_obj).name) - 1); /* EXECUTION: -- */
+    }
+}
+#line 1891 "y.tab.c"
+    break;
+
+  case 39:
+#line 284 "parser.y"
+                { (yyval.nd_obj2).nd = (yyvsp[0].nd_obj2).nd; sprintf((yyval.nd_obj2).type, (yyvsp[0].nd_obj2).type); strcpy((yyval.nd_obj2).name, (yyvsp[0].nd_obj2).name); (yyval.nd_obj2).eval = (yyvsp[0].nd_obj2).eval; }
+#line 1897 "y.tab.c"
+    break;
+
+  case 40:
+#line 285 "parser.y"
+  { sprintf((yyval.nd_obj2).type, "null"); (yyval.nd_obj2).nd = mknode(NULL, NULL, "NULL"); strcpy((yyval.nd_obj2).name, "NULL"); (yyval.nd_obj2).eval = 0.0; }
+#line 1903 "y.tab.c"
+    break;
+
+  case 41:
+#line 288 "parser.y"
+                                             { 
+    if(!strcmp((yyvsp[-2].nd_obj2).type, (yyvsp[0].nd_obj2).type)) {
+        sprintf((yyval.nd_obj2).type, (yyvsp[-2].nd_obj2).type);
+        (yyval.nd_obj2).nd = mknode((yyvsp[-2].nd_obj2).nd, (yyvsp[0].nd_obj2).nd, (yyvsp[-1].nd_obj).name); 
+    }
+    else {
+        if(!strcmp((yyvsp[-2].nd_obj2).type, "int") && !strcmp((yyvsp[0].nd_obj2).type, "float")) {
+            struct node *temp = mknode(NULL, (yyvsp[-2].nd_obj2).nd, "inttofloat");
+            sprintf((yyval.nd_obj2).type, (yyvsp[0].nd_obj2).type);
+            (yyval.nd_obj2).nd = mknode(temp, (yyvsp[0].nd_obj2).nd, (yyvsp[-1].nd_obj).name);
+        }
+        else if(!strcmp((yyvsp[-2].nd_obj2).type, "float") && !strcmp((yyvsp[0].nd_obj2).type, "int")) {
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "inttofloat");
+            sprintf((yyval.nd_obj2).type, (yyvsp[-2].nd_obj2).type);
+            (yyval.nd_obj2).nd = mknode((yyvsp[-2].nd_obj2).nd, temp, (yyvsp[-1].nd_obj).name);
+        }
+        else if(!strcmp((yyvsp[-2].nd_obj2).type, "int") && !strcmp((yyvsp[0].nd_obj2).type, "char")) {
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "chartoint");
+            sprintf((yyval.nd_obj2).type, (yyvsp[-2].nd_obj2).type);
+            (yyval.nd_obj2).nd = mknode((yyvsp[-2].nd_obj2).nd, temp, (yyvsp[-1].nd_obj).name);
+        }
+        else if(!strcmp((yyvsp[-2].nd_obj2).type, "char") && !strcmp((yyvsp[0].nd_obj2).type, "int")) {
+            struct node *temp = mknode(NULL, (yyvsp[-2].nd_obj2).nd, "chartoint");
+            sprintf((yyval.nd_obj2).type, (yyvsp[0].nd_obj2).type);
+            (yyval.nd_obj2).nd = mknode(temp, (yyvsp[0].nd_obj2).nd, (yyvsp[-1].nd_obj).name);
+        }
+        else if(!strcmp((yyvsp[-2].nd_obj2).type, "float") && !strcmp((yyvsp[0].nd_obj2).type, "char")) {
+            struct node *temp = mknode(NULL, (yyvsp[0].nd_obj2).nd, "chartofloat");
+            sprintf((yyval.nd_obj2).type, (yyvsp[-2].nd_obj2).type);
+            (yyval.nd_obj2).nd = mknode((yyvsp[-2].nd_obj2).nd, temp, (yyvsp[-1].nd_obj).name);
+        }
+        else {
+            struct node *temp = mknode(NULL, (yyvsp[-2].nd_obj2).nd, "chartofloat");
+            sprintf((yyval.nd_obj2).type, (yyvsp[0].nd_obj2).type);
+            (yyval.nd_obj2).nd = mknode(temp, (yyvsp[0].nd_obj2).nd, (yyvsp[-1].nd_obj).name);
+        }
+    }
+    
+    /* EXECUTION: Calculate the math operations dynamically */
+    if(!strcmp((yyvsp[-1].nd_obj).name, "+")) (yyval.nd_obj2).eval = (yyvsp[-2].nd_obj2).eval + (yyvsp[0].nd_obj2).eval;
+    else if(!strcmp((yyvsp[-1].nd_obj).name, "-")) (yyval.nd_obj2).eval = (yyvsp[-2].nd_obj2).eval - (yyvsp[0].nd_obj2).eval;
+    else if(!strcmp((yyvsp[-1].nd_obj).name, "*")) (yyval.nd_obj2).eval = (yyvsp[-2].nd_obj2).eval * (yyvsp[0].nd_obj2).eval;
+    else if(!strcmp((yyvsp[-1].nd_obj).name, "/")) (yyval.nd_obj2).eval = ((yyvsp[0].nd_obj2).eval != 0) ? ((yyvsp[-2].nd_obj2).eval / (yyvsp[0].nd_obj2).eval) : 0;
+
+    sprintf((yyval.nd_obj2).name, "t%d", temp_var);
+    temp_var++;
+    sprintf(icg[ic_idx++], "%s = %s %s %s\n",  (yyval.nd_obj2).name, (yyvsp[-2].nd_obj2).name, (yyvsp[-1].nd_obj).name, (yyvsp[0].nd_obj2).name);
+}
+#line 1956 "y.tab.c"
+    break;
+
+  case 42:
+#line 336 "parser.y"
+        { strcpy((yyval.nd_obj2).name, (yyvsp[0].nd_obj2).name); sprintf((yyval.nd_obj2).type, (yyvsp[0].nd_obj2).type); (yyval.nd_obj2).nd = (yyvsp[0].nd_obj2).nd; (yyval.nd_obj2).eval = (yyvsp[0].nd_obj2).eval; }
+#line 1962 "y.tab.c"
+    break;
+
+  case 53:
+#line 353 "parser.y"
+              { strcpy((yyval.nd_obj2).name, (yyvsp[0].nd_obj).name); sprintf((yyval.nd_obj2).type, "int"); add('C'); (yyval.nd_obj2).nd = mknode(NULL, NULL, (yyvsp[0].nd_obj).name); (yyval.nd_obj2).eval = atof((yyvsp[0].nd_obj).name); }
+#line 1968 "y.tab.c"
+    break;
+
+  case 54:
+#line 354 "parser.y"
+            { strcpy((yyval.nd_obj2).name, (yyvsp[0].nd_obj).name); sprintf((yyval.nd_obj2).type, "float"); add('C'); (yyval.nd_obj2).nd = mknode(NULL, NULL, (yyvsp[0].nd_obj).name); (yyval.nd_obj2).eval = atof((yyvsp[0].nd_obj).name); }
+#line 1974 "y.tab.c"
+    break;
+
+  case 55:
+#line 355 "parser.y"
+            { strcpy((yyval.nd_obj2).name, (yyvsp[0].nd_obj).name); sprintf((yyval.nd_obj2).type, "char"); add('C'); (yyval.nd_obj2).nd = mknode(NULL, NULL, (yyvsp[0].nd_obj).name); (yyval.nd_obj2).eval = 0; }
+#line 1980 "y.tab.c"
+    break;
+
+  case 56:
+#line 356 "parser.y"
+     { strcpy((yyval.nd_obj2).name, (yyvsp[0].nd_obj).name); char *id_type = get_type((yyvsp[0].nd_obj).name); sprintf((yyval.nd_obj2).type, id_type); check_declaration((yyvsp[0].nd_obj).name); (yyval.nd_obj2).nd = mknode(NULL, NULL, (yyvsp[0].nd_obj).name); (yyval.nd_obj2).eval = get_exec_val((yyvsp[0].nd_obj).name); }
+#line 1986 "y.tab.c"
+    break;
+
+  case 57:
+#line 359 "parser.y"
+               { add('K'); }
+#line 1992 "y.tab.c"
+    break;
+
+  case 58:
+#line 359 "parser.y"
+                                       { check_return_type((yyvsp[-1].nd_obj2).name); (yyvsp[-3].nd_obj).nd = mknode(NULL, NULL, "return"); (yyval.nd_obj).nd = mknode((yyvsp[-3].nd_obj).nd, (yyvsp[-1].nd_obj2).nd, "RETURN"); }
+#line 1998 "y.tab.c"
+    break;
+
+  case 59:
+#line 360 "parser.y"
+  { (yyval.nd_obj).nd = NULL; }
+#line 2004 "y.tab.c"
     break;
 
 
-#line 1657 "y.tab.c"
+#line 2008 "y.tab.c"
 
       default: break;
     }
@@ -1885,16 +2236,197 @@ yyreturn:
 #endif
   return yyresult;
 }
-#line 185 "parser.y"
+#line 363 "parser.y"
 
-
-void yyerror(const char *s) { fprintf(stderr, "Syntax Error: %s\n", s); }
 
 int main() {
-    printf("--- தமிழ் கம்பைலர் (Tamil Compiler) ---\n");
+    printf("\n\n--- COMPILER STARTED ---\n");
     yyparse();
-    printf("[பகுப்பாய்வு முடிந்தது] நிரல் இயங்குகிறது... (Executing...)\n\n");
-    execute_tree(root);
-    printf("\n[வெற்றி] நிரல் முடிந்தது! (Finished!)\n");
+    printf("\n\n");
+    printf("\t\t\t\t\t\t\t\t PHASE 1: LEXICAL ANALYSIS \n\n");
+    printf("\nSYMBOL   DATATYPE   TYPE   LINE NUMBER   FINAL VALUE (EXEC)\n");
+    printf("___________________________________________________________\n\n");
+    int i=0;
+    for(i=0; i<count; i++) {
+        if(!strcmp(symbol_table[i].type, "Variable")) {
+            printf("%s\t%s\t%s\t%d\t\t%.2f\n", symbol_table[i].id_name, symbol_table[i].data_type, symbol_table[i].type, symbol_table[i].line_no, symbol_table[i].exec_val);
+        } else {
+            printf("%s\t%s\t%s\t%d\t\tN/A\n", symbol_table[i].id_name, symbol_table[i].data_type, symbol_table[i].type, symbol_table[i].line_no);
+        }
+    }
+    for(i=0;i<count;i++) {
+        free(symbol_table[i].id_name);
+        free(symbol_table[i].type);
+    }
+    printf("\n\n");
+    printf("\t\t\t\t\t\t\t\t PHASE 2: SYNTAX ANALYSIS \n\n");
+    print_tree(head); 
+    printf("\n\n\n\n");
+    printf("\t\t\t\t\t\t\t\t PHASE 3: SEMANTIC ANALYSIS \n\n");
+    if(sem_errors>0) {
+        printf("Semantic analysis completed with %d errors\n", sem_errors);
+        for(int i=0; i<sem_errors; i++){
+            printf("\t - %s", errors[i]);
+        }
+    } else {
+        printf("Semantic analysis completed with no errors");
+    }
+    printf("\n\n");
+    printf("\t\t\t\t\t\t\t   PHASE 4: INTERMEDIATE CODE GENERATION \n\n");
+    for(int i=0; i<ic_idx; i++){
+        printf("%s", icg[i]);
+    }
+    printf("\n\n");
+}
+
+int search(char *type) {
+    int i;
+    for(i=count-1; i>=0; i--) {
+        if(strcmp(symbol_table[i].id_name, type)==0) {
+            return -1;
+            break;
+        }
+    }
     return 0;
+}
+
+void check_declaration(char *c) {
+    q = search(c);
+    if(!q) {
+        sprintf(errors[sem_errors], "Line %d: Variable \"%s\" not declared before usage!\n", countn+1, c);
+        sem_errors++;
+    }
+}
+
+void check_return_type(char *value) {
+    char *main_datatype = get_type("main");
+    char *return_datatype = get_type(value);
+    if((!strcmp(main_datatype, "int") && !strcmp(return_datatype, "CONST")) || !strcmp(main_datatype, return_datatype)){
+        return ;
+    }
+    else {
+        sprintf(errors[sem_errors], "Line %d: Return type mismatch\n", countn+1);
+        sem_errors++;
+    }
+}
+
+int check_types(char *type1, char *type2){
+    if(!strcmp(type2, "null")) return -1;
+    if(!strcmp(type1, type2)) return 0;
+    if(!strcmp(type1, "int") && !strcmp(type2, "float")) return 1;
+    if(!strcmp(type1, "float") && !strcmp(type2, "int")) return 2;
+    if(!strcmp(type1, "int") && !strcmp(type2, "char")) return 3;
+    if(!strcmp(type1, "char") && !strcmp(type2, "int")) return 4;
+    if(!strcmp(type1, "float") && !strcmp(type2, "char")) return 5;
+    if(!strcmp(type1, "char") && !strcmp(type2, "float")) return 6;
+    return 0;
+}
+
+char *get_type(char *var){
+    for(int i=0; i<count; i++) {
+        if(!strcmp(symbol_table[i].id_name, var)) {
+            return symbol_table[i].data_type;
+        }
+    }
+    return "unknown";
+}
+
+void add(char c) {
+    if(c == 'V'){
+        for(int i=0; i<10; i++){
+            if(!strcmp(reserved[i], strdup(yytext))){
+                sprintf(errors[sem_errors], "Line %d: Variable name \"%s\" is a reserved keyword!\n", countn+1, yytext);
+                sem_errors++;
+                return;
+            }
+        }
+    }
+    q=search(yytext);
+    if(!q) {
+        if(c == 'H') {
+            symbol_table[count].id_name=strdup(yytext);
+            symbol_table[count].data_type=strdup(type);
+            symbol_table[count].line_no=countn;
+            symbol_table[count].type=strdup("Header");
+            count++;
+        }
+        else if(c == 'K') {
+            symbol_table[count].id_name=strdup(yytext);
+            symbol_table[count].data_type=strdup("N/A");
+            symbol_table[count].line_no=countn;
+            symbol_table[count].type=strdup("Keyword\t");
+            count++;
+        }
+        else if(c == 'V') {
+            symbol_table[count].id_name=strdup(yytext);
+            symbol_table[count].data_type=strdup(type);
+            symbol_table[count].line_no=countn;
+            symbol_table[count].type=strdup("Variable");
+            symbol_table[count].exec_val = 0; /* Default value */
+            count++;
+        }
+        else if(c == 'C') {
+            symbol_table[count].id_name=strdup(yytext);
+            symbol_table[count].data_type=strdup("CONST");
+            symbol_table[count].line_no=countn;
+            symbol_table[count].type=strdup("Constant");
+            count++;
+        }
+        else if(c == 'F') {
+            symbol_table[count].id_name=strdup(yytext);
+            symbol_table[count].data_type=strdup(type);
+            symbol_table[count].line_no=countn;
+            symbol_table[count].type=strdup("Function");
+            count++;
+        }
+    }
+    else if(c == 'V' && q) {
+        sprintf(errors[sem_errors], "Line %d: Multiple declarations of \"%s\" not allowed!\n", countn+1, yytext);
+        sem_errors++;
+    }
+}
+
+struct node* mknode(struct node *left, struct node *right, char *token) {   
+    struct node *newnode = (struct node *)malloc(sizeof(struct node));
+    char *newstr = (char *)malloc(strlen(token)+1);
+    strcpy(newstr, token);
+    newnode->left = left;
+    newnode->right = right;
+    newnode->token = newstr;
+    return(newnode);
+}
+
+void print_tree(struct node* tree) {
+    printf("\n\nInorder traversal of the Parse Tree is: \n\n");
+    print_inorder(tree);
+}
+
+void print_inorder(struct node *tree) {
+    int i;
+    if (tree->left) {
+        print_inorder(tree->left);
+    }
+    printf("%s, ", tree->token);
+    if (tree->right) {
+        print_inorder(tree->right);
+    }
+}
+
+void print_tree_util(struct node *root, int space) {
+    if(root == NULL)
+        return;
+    space += 7;
+    print_tree_util(root->right, space);
+    for (int i = 7; i < space; i++)
+        printf(" ");
+    printf("%s\n", root->token);
+    print_tree_util(root->left, space);
+}
+
+void insert_type() {
+    strcpy(type, yytext);
+}
+
+void yyerror(const char* msg) {
+    fprintf(stderr, "%s\n", msg);
 }

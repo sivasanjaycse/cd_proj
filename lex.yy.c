@@ -162,8 +162,27 @@ extern FILE *yyin, *yyout;
 #define EOB_ACT_END_OF_FILE 1
 #define EOB_ACT_LAST_MATCH 2
     
-    #define YY_LESS_LINENO(n)
-    #define YY_LINENO_REWIND_TO(ptr)
+    /* Note: We specifically omit the test for yy_rule_can_match_eol because it requires
+     *       access to the local variable yy_act. Since yyless() is a macro, it would break
+     *       existing scanners that call yyless() from OUTSIDE yylex.
+     *       One obvious solution it to make yy_act a global. I tried that, and saw
+     *       a 5% performance hit in a non-yylineno scanner, because yy_act is
+     *       normally declared as a register variable-- so it is not worth it.
+     */
+    #define  YY_LESS_LINENO(n) \
+            do { \
+                int yyl;\
+                for ( yyl = n; yyl < yyleng; ++yyl )\
+                    if ( yytext[yyl] == '\n' )\
+                        --yylineno;\
+            }while(0)
+    #define YY_LINENO_REWIND_TO(dst) \
+            do {\
+                const char *p;\
+                for ( p = yy_cp-1; p >= (dst); --p)\
+                    if ( *p == '\n' )\
+                        --yylineno;\
+            }while(0)
     
 /* Return all but the first "n" matched characters back to the input stream. */
 #define yyless(n) \
@@ -322,9 +341,6 @@ void yyfree ( void *  );
 #define YY_AT_BOL() (YY_CURRENT_BUFFER_LVALUE->yy_at_bol)
 
 /* Begin user sect3 */
-
-#define yywrap() (/*CONSTCOND*/1)
-#define YY_SKIP_YYWRAP
 typedef flex_uint8_t YY_CHAR;
 
 FILE *yyin = NULL, *yyout = NULL;
@@ -354,8 +370,8 @@ static void yynoreturn yy_fatal_error ( const char* msg  );
 	(yy_hold_char) = *yy_cp; \
 	*yy_cp = '\0'; \
 	(yy_c_buf_p) = yy_cp;
-#define YY_NUM_RULES 26
-#define YY_END_OF_BUFFER 27
+#define YY_NUM_RULES 37
+#define YY_END_OF_BUFFER 38
 /* This struct is not used in this scanner,
    but its presence is necessary. */
 struct yy_trans_info
@@ -363,25 +379,38 @@ struct yy_trans_info
 	flex_int32_t yy_verify;
 	flex_int32_t yy_nxt;
 	};
-static const flex_int16_t yy_accept[161] =
+static const flex_int16_t yy_accept[277] =
     {   0,
-        0,    0,   27,   25,    1,    1,   25,   25,   24,   21,
-       19,   20,   22,    9,   17,   23,   18,    9,    9,    1,
-       14,    0,   12,    0,    9,    9,   15,   13,   16,    9,
-       11,    9,    9,    9,    9,    9,    9,    9,   11,    9,
-        9,    9,    9,    9,    9,    9,    9,    9,    9,    9,
-        9,    9,    9,    9,    9,    9,    9,    9,    9,    9,
-        9,    9,    9,    9,    9,    9,    9,    9,    9,    9,
-        9,    9,    9,    9,    9,    9,    9,    9,    9,    9,
-        7,    9,    9,    9,    9,    9,    9,    9,    9,    9,
-        9,    9,    9,    9,    9,    4,    9,    9,    9,    9,
+       32,   32,   38,   34,   32,   33,   34,   34,   34,   34,
+       29,   26,   27,   28,   14,   23,   34,   22,   16,   34,
+       16,   34,   32,   21,    0,   35,   24,    0,   17,   14,
+        0,   30,    0,   18,   20,   19,   16,   25,   16,    0,
+       36,    0,    0,    0,   30,   15,   16,   16,   16,   16,
+       16,   16,   16,   16,    0,   31,   15,   16,   16,   16,
+       16,   16,   16,   16,   16,    0,   15,   16,   16,   16,
+       16,   16,   16,   16,   16,   16,    0,   15,   16,   16,
+       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
+        0,   15,   16,   16,   16,   16,   16,   16,   16,   16,
 
-        9,    9,    9,    9,    9,    9,    9,    9,    9,    9,
-        9,    9,    9,    9,    9,    9,    9,    9,    9,    9,
-        9,    9,    9,    9,    9,    9,    3,    9,    9,    9,
-        9,    9,    9,    9,    9,    9,    9,    9,    5,    8,
-        2,    9,    9,    9,    9,    9,    9,    9,    9,    9,
-        9,    9,    9,    9,    9,    9,    9,    9,    6,    0
+       16,   16,   16,   16,    0,   15,   16,   16,   16,   16,
+       16,   16,   16,   16,   16,   16,   16,   16,    0,   16,
+       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
+       16,    0,    0,   16,   16,   16,   16,   16,   16,   16,
+       16,   16,   16,   16,   16,    0,   16,   16,   16,   16,
+       16,   16,   16,   16,   16,   16,   16,   16,    0,   16,
+       16,   16,   16,   16,   16,   16,   16,   16,   13,   16,
+       16,    0,   16,   16,   16,   16,   16,   16,   16,   16,
+       16,   16,   16,   11,   16,   16,   16,   16,   16,   16,
+       16,   16,   16,   16,   16,   16,   12,   16,   16,   16,
+
+        8,   16,   16,   16,   16,   16,   16,   16,   16,   16,
+       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
+       16,   16,   16,   16,   16,   16,   16,   16,    4,   16,
+       16,   16,    6,   16,   16,   16,   16,   16,   16,   16,
+       16,   16,   16,   16,   16,   16,   16,   16,    2,    9,
+        5,   16,    1,    3,   16,   16,   16,   16,   16,    7,
+       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
+       16,   16,   16,   16,   10,    0
     } ;
 
 static const YY_CHAR yy_ec[256] =
@@ -389,170 +418,210 @@ static const YY_CHAR yy_ec[256] =
         1,    1,    1,    1,    1,    1,    1,    1,    2,    3,
         1,    1,    2,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
-        1,    2,    4,    5,    1,    1,    1,    1,    1,    6,
-        6,    7,    8,    1,    9,   10,   11,   12,   12,   12,
-       12,   12,   12,   12,   12,   12,   12,    1,    6,   13,
-       14,   15,    1,    1,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
-        1,    1,    1,    1,   16,    1,   16,   16,   16,   16,
+        1,    4,    5,    6,    7,    1,    1,    8,    9,    1,
+        1,   10,   11,    1,   12,   13,   14,   15,   15,   15,
+       15,   15,   15,   15,   15,   15,   15,    1,    1,   16,
+       17,   18,    1,    1,   19,   19,   19,   19,   19,   19,
+       19,   19,   19,   19,   19,   19,   19,   19,   19,   19,
+       19,   19,   19,   19,   19,   19,   19,   19,   19,   19,
+        1,    1,    1,    1,    1,    1,   19,   19,   20,   21,
 
-       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
-       16,   16,    6,    1,    6,    1,    1,   16,   17,   16,
-       16,   16,   16,   18,   19,   20,   16,   16,   16,   16,
-       21,   22,   16,   16,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   23,   16,   16,   16,   16,   16,   16,
-       16,   16,   24,   25,   16,   16,   16,   16,   26,   27,
-       16,   16,   16,   28,   29,   30,   31,   32,   16,   33,
-       34,   16,   16,   16,   16,   16,   16,   16,   16,   35,
-       36,   16,   16,   16,   16,   16,   16,   16,   16,   16,
+       22,   19,   19,   23,   24,   19,   19,   25,   19,   26,
+       19,   19,   19,   19,   19,   19,   27,   19,   19,   19,
+       19,   19,    1,   28,    1,    1,    1,   29,   30,   19,
+       19,   19,   19,   31,   32,   33,   34,   35,   19,   19,
+       36,   37,   19,   19,   19,   19,   19,   19,   19,   19,
+       19,   19,   19,   38,   19,   19,   19,   19,   39,   19,
+       19,   19,   40,   41,   19,   19,   19,   19,   42,   43,
+       19,   19,   19,   44,   45,   46,   47,   48,   49,   50,
+       51,   19,   19,   19,   19,   19,   19,   19,   19,   52,
+       53,   19,   19,   19,   19,   19,   19,   19,   19,   19,
 
-       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   37,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
-       16,   16,   16,   16,   16
+       19,   19,   19,   19,   19,   19,   19,   19,   19,   19,
+       19,   19,   19,   19,   19,   19,   19,   19,   19,   19,
+       19,   19,   19,   54,   19,   19,   19,   19,   19,   19,
+       19,   19,   19,   19,   19,   19,   19,   19,   19,   19,
+       19,   19,   19,   19,   19,   19,   19,   19,   19,   19,
+       19,   19,   19,   19,   19
     } ;
 
-static const YY_CHAR yy_meta[38] =
+static const YY_CHAR yy_meta[55] =
     {   0,
-        1,    1,    1,    1,    1,    1,    1,    1,    1,    2,
-        1,    2,    1,    1,    1,    2,    2,    2,    2,    2,
+        1,    1,    2,    1,    1,    1,    1,    1,    1,    1,
+        1,    1,    1,    1,    3,    1,    1,    1,    3,    3,
+        3,    3,    3,    3,    3,    3,    3,    1,    3,    3,
+        3,    3,    3,    3,    3,    3,    3,    3,    3,    3,
+        3,    3,    3,    3,    3,    3,    3,    3,    3,    3,
+        3,    3,    3,    3
+    } ;
+
+static const flex_int16_t yy_base[284] =
+    {   0,
+        0,   54,  327,  328,   17,  328,  309,  319,  316,    0,
+      328,  312,    8,   12,   12,  305,  304,  303,    0,  291,
+      274,  293,   27,  328,  310,  309,  328,  305,  328,   17,
+       30,    0,  298,  328,  328,  328,    0,  328,   42,  286,
+      328,   31,   32,   33,    0,  296,  256,  255,  254,  253,
+      252,  251,  250,  249,  282,   34,  286,  256,  255,  254,
+      252,  252,    1,  250,  249,  268,  277,  243,   35,   31,
+      260,    0,  248,  253,  257,  255,  258,  269,  229,  228,
+      227,  226,  225,  224,  223,  222,  221,  220,  219,  218,
+      250,  255,  224,  223,  222,  221,  220,  220,  219,  218,
+
+      217,  216,  215,  214,  235,  328,  220,  219,  218,  217,
+      222,  201,  206,  203,  195,  202,  196,  198,   35,  190,
+      189,  188,  187,  186,  185,  184,  183,  182,  181,  180,
+      179,   73,    0,  188,  187,  186,  185,  184,  183,  182,
+      180,  180,  178,  177,  176,  207,  171,  174,  168,  169,
+      174,  166,  176,  182,  168,  174,  179,  178,   65,  153,
+      152,  151,  150,  149,  148,  147,  146,  145,    0,  144,
+      143,   74,  151,  150,  149,  149,  147,  146,  146,  145,
+      143,  143,  142,  172,  151,  150,  153,  129,  144,  143,
+      138,  133,  140,  138,  130,  119,    0,  118,  117,  116,
+
+        0,  115,  114,  113,  112,  111,  120,  119,  118,  117,
+      115,  114,  114,  113,  111,  110,  115,  105,  111,  115,
+      114,  106,  108,  114,   92,   91,   90,   89,    0,   88,
+       87,   86,    0,   94,   93,   92,   91,   91,   90,   88,
+      101,  101,   94,   99,   85,   74,   89,   68,    0,    0,
+        0,   62,    0,    0,   69,   62,   64,   75,   50,    0,
+       58,   66,   47,   56,   52,   44,   53,   44,   41,   50,
+       43,   36,    4,   12,    0,  328,  108,  111,  114,   21,
+      117,  120,  123
+    } ;
+
+static const flex_int16_t yy_def[284] =
+    {   0,
+      277,  277,  276,  276,  276,  276,  276,  278,  276,  279,
+      276,  276,  276,  276,  276,  276,  276,  276,  280,  276,
+      280,  276,  276,  276,  278,  278,  276,  276,  276,  276,
+      281,  282,  276,  276,  276,  276,  280,  276,  280,  276,
+      276,  281,  281,  281,  282,  276,  280,  280,  280,  280,
+      280,  280,  280,  280,  276,  281,  276,  280,  280,  280,
+      280,  280,  280,  280,  280,  276,  276,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  276,  276,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      276,  276,  280,  280,  280,  280,  280,  280,  280,  280,
+
+      280,  280,  280,  280,  276,  276,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  276,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  276,  283,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  283,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  283,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  283,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  283,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,  280,  280,  280,  280,  280,
+      280,  280,  280,  280,  280,    0,  276,  276,  276,  276,
+      276,  276,  276
+    } ;
+
+static const flex_int16_t yy_nxt[383] =
+    {   0,
+        4,    5,    6,    5,    7,    8,    4,    9,   10,   11,
+       12,   13,    4,   14,   15,   16,   17,   18,   23,   29,
+       23,   31,   30,   37,   33,   32,   30,   20,   23,   33,
+       23,   30,   43,   43,   43,   43,   43,   85,  132,   44,
+       44,   44,   44,   44,   73,   74,   56,  275,  274,  276,
+      133,  276,   86,   21,    4,    5,    6,    5,    7,    8,
+       22,    9,   10,   11,   12,   13,    4,   14,   15,   16,
+       17,   18,   82,   47,   80,   48,  132,  159,   49,   50,
+       83,   20,   51,   81,   52,   53,  159,  172,  133,  273,
+      272,  184,   54,  271,  270,  269,  268,  267,  266,  265,
+
+      264,  263,  262,  261,  260,  259,  258,   21,   19,   19,
+       19,   25,  257,   25,   28,  256,   28,   42,   42,   42,
+       45,  255,   45,  146,  254,  146,  253,  252,  251,  250,
+      249,  248,  247,  246,  245,  244,  243,  242,  241,  240,
+      239,  238,  237,  236,  235,  234,  233,  232,  231,  230,
+      229,  228,  227,  226,  225,  224,  223,  222,  221,  220,
+      219,  218,  217,  216,  215,  214,  213,  212,  211,  210,
+      209,  208,  207,  206,  205,  204,  203,  202,  201,  200,
+      199,  198,  197,  196,  159,  195,  194,  193,  192,  191,
+      190,  189,  188,  187,  186,  185,  183,  182,  181,  180,
+
+      179,  178,  177,  176,  175,  174,  173,  171,  170,  169,
+      168,  167,  166,  165,  164,  163,  162,  161,  160,  159,
+      158,  157,  156,  155,  154,  153,  152,  151,  150,  149,
+      148,  147,  145,  144,  143,  142,  141,  140,  139,  138,
+      137,  136,  135,  134,  131,  130,  129,  128,  127,  126,
+      125,  124,  123,  122,  121,  120,  119,  118,  117,  116,
+      115,  114,  113,  112,  111,  110,  109,  108,  107,  106,
+      105,  104,  103,  102,  101,  100,   99,   98,   97,   96,
+       95,   94,   93,   92,   91,   90,   89,   88,   87,   84,
+       79,   78,   77,   76,   75,   72,   71,   70,   69,   68,
+
+       67,   66,   65,   64,   63,   62,   61,   60,   59,   58,
+       57,   55,   46,   41,   26,   26,   40,   39,   38,   36,
+       35,   34,   29,   27,   26,   24,  276,    3,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276
+    } ;
+
+static const flex_int16_t yy_chk[383] =
+    {   0,
+        1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
+        1,    1,    1,    1,    1,    1,    1,    1,    5,   13,
+        5,   14,   13,  280,   15,   14,   15,    1,   23,   30,
+       23,   30,   31,   42,   43,   44,   56,   72,  119,   31,
+       42,   43,   44,   56,   63,   63,   44,  274,  273,    0,
+      119,    0,   72,    1,    2,    2,    2,    2,    2,    2,
         2,    2,    2,    2,    2,    2,    2,    2,    2,    2,
-        2,    2,    2,    2,    2,    2,    2
+        2,    2,   70,   39,   69,   39,  132,  159,   39,   39,
+       70,    2,   39,   69,   39,   39,  172,  159,  132,  272,
+      271,  172,   39,  270,  269,  268,  267,  266,  265,  264,
+
+      263,  262,  261,  259,  258,  257,  256,    2,  277,  277,
+      277,  278,  255,  278,  279,  252,  279,  281,  281,  281,
+      282,  248,  282,  283,  247,  283,  246,  245,  244,  243,
+      242,  241,  240,  239,  238,  237,  236,  235,  234,  232,
+      231,  230,  228,  227,  226,  225,  224,  223,  222,  221,
+      220,  219,  218,  217,  216,  215,  214,  213,  212,  211,
+      210,  209,  208,  207,  206,  205,  204,  203,  202,  200,
+      199,  198,  196,  195,  194,  193,  192,  191,  190,  189,
+      188,  187,  186,  185,  184,  183,  182,  181,  180,  179,
+      178,  177,  176,  175,  174,  173,  171,  170,  168,  167,
+
+      166,  165,  164,  163,  162,  161,  160,  158,  157,  156,
+      155,  154,  153,  152,  151,  150,  149,  148,  147,  146,
+      145,  144,  143,  142,  141,  140,  139,  138,  137,  136,
+      135,  134,  131,  130,  129,  128,  127,  126,  125,  124,
+      123,  122,  121,  120,  118,  117,  116,  115,  114,  113,
+      112,  111,  110,  109,  108,  107,  105,  104,  103,  102,
+      101,  100,   99,   98,   97,   96,   95,   94,   93,   92,
+       91,   90,   89,   88,   87,   86,   85,   84,   83,   82,
+       81,   80,   79,   78,   77,   76,   75,   74,   73,   71,
+       68,   67,   66,   65,   64,   62,   61,   60,   59,   58,
+
+       57,   55,   54,   53,   52,   51,   50,   49,   48,   47,
+       46,   40,   33,   28,   26,   25,   22,   21,   20,   18,
+       17,   16,   12,    9,    8,    7,    3,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276,  276,  276,  276,  276,  276,  276,  276,  276,
+      276,  276
     } ;
 
-static const flex_int16_t yy_base[163] =
+/* Table of booleans, true if rule could match eol. */
+static const flex_int32_t yy_rule_can_match_eol[38] =
     {   0,
-        0,    0,  318,  319,   36,   38,  303,  311,  319,  319,
-      319,  319,  319,   32,  301,  297,  296,  299,   33,   43,
-      319,  301,  319,  292,   37,  293,  319,  319,  319,   52,
-      283,   41,   44,   45,   46,   47,   48,   50,  319,   38,
-       40,   42,   62,   63,   59,   66,   57,   82,   83,   86,
-       85,   87,   88,   89,   90,   91,   92,   93,   95,   96,
-      102,  105,   97,  107,  109,  110,  111,   43,  101,  113,
-      114,  126,  106,  133,  134,  135,  136,  137,  138,  139,
-      283,  140,  141,  148,  142,  150,  151,  147,  153,  144,
-      145,  154,  149,  146,  172,  282,  175,  176,  177,  178,
-
-      180,  182,  186,  183,  179,  181,  193,  184,  196,  185,
-      187,  188,  190,  191,  192,  209,  194,  211,  216,  219,
-      220,  221,  222,  223,  224,  225,  281,  226,  228,  230,
-      231,  236,  240,  233,  235,  243,  245,  244,  276,  104,
-       55,  247,  248,  257,  258,  261,  260,  262,  267,  263,
-      268,  266,  270,  274,  273,  275,  279,  278,   53,  319,
-      312,   57
-    } ;
-
-static const flex_int16_t yy_def[163] =
-    {   0,
-      160,    1,  160,  160,  160,  160,  160,  161,  160,  160,
-      160,  160,  160,  162,  160,  160,  160,  162,  162,  160,
-      160,  161,  160,  160,  162,  162,  160,  160,  160,  162,
-      160,  162,  162,  162,  162,  162,  162,  162,  160,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,  162,
-      162,  162,  162,  162,  162,  162,  162,  162,  162,    0,
-      160,  160
-    } ;
-
-static const flex_int16_t yy_nxt[357] =
-    {   0,
-        4,    5,    6,    7,    8,    9,   10,   11,   12,    4,
-       13,   14,   15,   16,   17,   18,   18,   18,   18,   18,
-       18,   18,   18,   18,   18,   18,   18,   18,   18,   18,
-       18,   18,   18,   18,   18,   18,   19,   20,   20,   20,
-       20,   24,  160,   25,   20,   20,   24,  160,   25,  160,
-      160,  160,  160,  160,  160,  160,  160,  160,   26,  160,
-       30,  160,  160,   75,  160,   47,  160,   48,  160,   49,
-       32,  160,  160,   33,   34,  160,   35,   40,   36,   37,
-       41,   42,   43,   44,   45,   38,   46,   52,   54,   50,
-       51,  160,  160,   53,  160,  160,  160,  160,  160,  160,
-
-      160,  160,  160,   59,  160,  160,  160,   55,   57,   58,
-      160,  160,   56,  160,  160,  160,  160,   60,  160,  160,
-      160,   76,  160,  160,   70,   61,   62,   63,   64,   65,
-       68,   66,   67,   69,   71,  160,   72,   73,   80,   74,
-       77,   78,  160,  160,  160,  160,  160,  160,  160,  160,
-      160,  160,   81,  160,  160,  160,  160,  160,  160,  160,
-      160,   79,  160,  160,   96,   99,   97,   88,   89,   91,
-       82,   83,   84,   85,   86,   87,   90,   92,   94,   93,
-       98,  160,  100,   95,  160,  160,  160,  160,  160,  160,
-      160,  160,  160,  160,  160,  160,  160,  160,  110,  160,
-
-      160,  160,  160,  160,  113,  160,  105,  106,  101,  107,
-      109,  102,  103,  104,  108,  111,  112,  114,  160,  120,
-      160,  115,  122,  116,  117,  160,  118,  119,  160,  160,
-      160,  160,  160,  160,  160,  160,  121,  160,  123,  160,
-      160,  127,  160,  124,  160,  160,  129,  125,  128,  160,
-      138,  126,  160,  160,  160,  139,  160,  160,  134,  135,
-      130,  131,  132,  136,  133,  141,  160,  160,  137,  160,
-      160,  160,  160,  144,  143,  160,  160,  160,  140,  160,
-      142,  147,  160,  160,  160,  160,  146,  160,  160,  149,
-      160,  160,  160,  145,   39,  152,  148,  150,  159,  151,
-
-      153,  155,  160,   31,  156,   23,  154,  158,  160,   29,
-       28,  157,   22,   22,   27,   23,   21,  160,    3,  160,
-      160,  160,  160,  160,  160,  160,  160,  160,  160,  160,
-      160,  160,  160,  160,  160,  160,  160,  160,  160,  160,
-      160,  160,  160,  160,  160,  160,  160,  160,  160,  160,
-      160,  160,  160,  160,  160,  160
-    } ;
-
-static const flex_int16_t yy_chk[357] =
-    {   0,
-        1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
-        1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
-        1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
-        1,    1,    1,    1,    1,    1,    1,    5,    5,    6,
-        6,   14,   19,   14,   20,   20,   25,   40,   25,   41,
-       32,   42,   68,   33,   34,   35,   36,   37,  162,   38,
-       19,   30,  159,   68,  141,   40,   47,   41,   45,   42,
-       30,   43,   44,   30,   30,   46,   30,   32,   30,   30,
-       33,   34,   35,   36,   37,   30,   38,   45,   47,   43,
-       44,   48,   49,   46,   51,   50,   52,   53,   54,   55,
-
-       56,   57,   58,   52,   59,   60,   63,   48,   50,   51,
-       69,   61,   49,  140,   62,   73,   64,   53,   65,   66,
-       67,   69,   70,   71,   63,   54,   55,   56,   57,   58,
-       61,   59,   60,   62,   64,   72,   65,   66,   73,   67,
-       70,   71,   74,   75,   76,   77,   78,   79,   80,   82,
-       83,   85,   74,   90,   91,   94,   88,   84,   93,   86,
-       87,   72,   89,   92,   90,   93,   91,   82,   83,   85,
-       75,   76,   77,   78,   79,   80,   84,   86,   88,   87,
-       92,   95,   94,   89,   97,   98,   99,  100,  105,  101,
-      106,  102,  104,  108,  110,  103,  111,  112,  105,  113,
-
-      114,  115,  107,  117,  108,  109,  100,  101,   95,  102,
-      104,   97,   98,   99,  103,  106,  107,  109,  116,  115,
-      118,  110,  117,  111,  112,  119,  113,  114,  120,  121,
-      122,  123,  124,  125,  126,  128,  116,  129,  118,  130,
-      131,  122,  134,  119,  135,  132,  124,  120,  123,  133,
-      134,  121,  136,  138,  137,  135,  142,  143,  130,  131,
-      125,  126,  128,  132,  129,  137,  144,  145,  133,  147,
-      146,  148,  150,  143,  142,  152,  149,  151,  136,  153,
-      138,  146,  155,  154,  156,  139,  145,  158,  157,  148,
-      127,   96,   81,  144,   31,  151,  147,  149,  158,  150,
-
-      152,  154,   26,   24,  155,   22,  153,  157,   18,   17,
-       16,  156,  161,  161,   15,    8,    7,    3,  160,  160,
-      160,  160,  160,  160,  160,  160,  160,  160,  160,  160,
-      160,  160,  160,  160,  160,  160,  160,  160,  160,  160,
-      160,  160,  160,  160,  160,  160,  160,  160,  160,  160,
-      160,  160,  160,  160,  160,  160
-    } ;
+0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0,     };
 
 static yy_state_type yy_last_accepting_state;
 static char *yy_last_accepting_cpos;
@@ -570,12 +639,10 @@ int yy_flex_debug = 0;
 char *yytext;
 #line 1 "lexer.l"
 #line 2 "lexer.l"
-#include "y.tab.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#line 578 "lex.yy.c"
-#line 579 "lex.yy.c"
+    #include "y.tab.h"
+    int countn=0;
+#line 645 "lex.yy.c"
+#line 646 "lex.yy.c"
 
 #define INITIAL 0
 
@@ -755,6 +822,9 @@ extern int yylex (void);
 #endif
 
 #define YY_RULE_SETUP \
+	if ( yyleng > 0 ) \
+		YY_CURRENT_BUFFER_LVALUE->yy_at_bol = \
+				(yytext[yyleng - 1] == '\n'); \
 	YY_USER_ACTION
 
 /** The main scanner function which does all the work.
@@ -792,10 +862,10 @@ YY_DECL
 		}
 
 	{
-#line 10 "lexer.l"
+#line 11 "lexer.l"
 
 
-#line 799 "lex.yy.c"
+#line 869 "lex.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -810,6 +880,7 @@ YY_DECL
 		yy_bp = yy_cp;
 
 		yy_current_state = (yy_start);
+		yy_current_state += YY_AT_BOL();
 yy_match:
 		do
 			{
@@ -822,13 +893,13 @@ yy_match:
 			while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 				{
 				yy_current_state = (int) yy_def[yy_current_state];
-				if ( yy_current_state >= 161 )
+				if ( yy_current_state >= 277 )
 					yy_c = yy_meta[yy_c];
 				}
 			yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
 			++yy_cp;
 			}
-		while ( yy_base[yy_current_state] != 319 );
+		while ( yy_base[yy_current_state] != 328 );
 
 yy_find_action:
 		yy_act = yy_accept[yy_current_state];
@@ -840,6 +911,16 @@ yy_find_action:
 			}
 
 		YY_DO_BEFORE_ACTION;
+
+		if ( yy_act != YY_END_OF_BUFFER && yy_rule_can_match_eol[yy_act] )
+			{
+			int yyl;
+			for ( yyl = 0; yyl < yyleng; ++yyl )
+				if ( yytext[yyl] == '\n' )
+					
+    yylineno++;
+;
+			}
 
 do_action:	/* This label is used only to access EOF actions. */
 
@@ -853,150 +934,193 @@ do_action:	/* This label is used only to access EOF actions. */
 			goto yy_find_action;
 
 case 1:
-/* rule 1 can match eol */
 YY_RULE_SETUP
-#line 12 "lexer.l"
-; /* FIX: Added \r to strictly ignore Windows line endings! */
+#line 13 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return PRINTFF; }
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
 #line 14 "lexer.l"
-{ return INT_TYPE; }
+{ strcpy(yylval.nd_obj.name,(yytext)); return SCANFF; }
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
 #line 15 "lexer.l"
-{ return FLOAT_TYPE; }
+{ strcpy(yylval.nd_obj.name,(yytext)); return INT; }
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
 #line 16 "lexer.l"
-{ return STRING_TYPE; }
+{ strcpy(yylval.nd_obj.name,(yytext)); return FLOAT; }
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
 #line 17 "lexer.l"
-{ return IF; }
+{ strcpy(yylval.nd_obj.name,(yytext)); return CHAR; }
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
 #line 18 "lexer.l"
-{ return ELSE; }
+{ strcpy(yylval.nd_obj.name,(yytext)); return VOID; }
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
 #line 19 "lexer.l"
-{ return WHILE; }
+{ strcpy(yylval.nd_obj.name,(yytext)); return RETURN; }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
 #line 20 "lexer.l"
-{ return PRINT; }
+{ strcpy(yylval.nd_obj.name,(yytext)); return FOR; }
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 22 "lexer.l"
-{ 
-    yylval.str = strdup(yytext); 
-    return ID; 
-}
+#line 21 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return IF; }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 27 "lexer.l"
-{ 
-    yylval.val = atof(yytext); 
-    return INT_LIT; 
-}
+#line 22 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return ELSE; }
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 32 "lexer.l"
-{ 
-    yylval.val = atof(yytext); 
-    return FLOAT_LIT; 
-}
+#line 23 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return INCLUDE; }
 	YY_BREAK
 case 12:
-/* rule 12 can match eol */
 YY_RULE_SETUP
-#line 37 "lexer.l"
-{ 
-    yylval.str = strdup(yytext); 
-    return STRING_LIT; 
-}
+#line 24 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return TRUE; }
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
-#line 42 "lexer.l"
-{ return EQ; }
+#line 25 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return FALSE; }
 	YY_BREAK
 case 14:
 YY_RULE_SETUP
-#line 43 "lexer.l"
-{ return NEQ; }
+#line 26 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return NUMBER; }
 	YY_BREAK
 case 15:
 YY_RULE_SETUP
-#line 44 "lexer.l"
-{ return LE; }
+#line 27 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return FLOAT_NUM; }
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
-#line 45 "lexer.l"
-{ return GE; }
+#line 28 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return ID; }
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 46 "lexer.l"
-{ return LT; }
+#line 29 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return UNARY; }
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 47 "lexer.l"
-{ return GT; }
+#line 30 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return LE; }
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 49 "lexer.l"
-{ return ADD; }
+#line 31 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return GE; }
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 50 "lexer.l"
-{ return SUB; }
+#line 32 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return EQ; }
 	YY_BREAK
 case 21:
 YY_RULE_SETUP
-#line 51 "lexer.l"
-{ return MUL; }
+#line 33 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return NE; }
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 52 "lexer.l"
-{ return DIV; }
+#line 34 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return GT; }
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
-#line 53 "lexer.l"
-{ return ASSIGN; }
+#line 35 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return LT; }
 	YY_BREAK
 case 24:
 YY_RULE_SETUP
-#line 55 "lexer.l"
-{ return yytext[0]; }
+#line 36 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return AND; }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 57 "lexer.l"
-{ printf("Lexical Error (சொற்பிழை): '%s'\n", yytext); }
+#line 37 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return OR; }
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 59 "lexer.l"
+#line 38 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return ADD; }
+	YY_BREAK
+case 27:
+YY_RULE_SETUP
+#line 39 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return SUBTRACT; }
+	YY_BREAK
+case 28:
+YY_RULE_SETUP
+#line 40 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return DIVIDE; }
+	YY_BREAK
+case 29:
+YY_RULE_SETUP
+#line 41 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return MULTIPLY; }
+	YY_BREAK
+case 30:
+YY_RULE_SETUP
+#line 42 "lexer.l"
+{ ; }
+	YY_BREAK
+case 31:
+/* rule 31 can match eol */
+YY_RULE_SETUP
+#line 43 "lexer.l"
+{ ; } 
+	YY_BREAK
+case 32:
+YY_RULE_SETUP
+#line 44 "lexer.l"
+{ ; }
+	YY_BREAK
+case 33:
+/* rule 33 can match eol */
+YY_RULE_SETUP
+#line 45 "lexer.l"
+{ countn++; }
+	YY_BREAK
+case 34:
+YY_RULE_SETUP
+#line 46 "lexer.l"
+{ return *yytext; }
+	YY_BREAK
+case 35:
+YY_RULE_SETUP
+#line 47 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return STR; }
+	YY_BREAK
+case 36:
+YY_RULE_SETUP
+#line 48 "lexer.l"
+{ strcpy(yylval.nd_obj.name,(yytext)); return CHARACTER; }
+	YY_BREAK
+case 37:
+YY_RULE_SETUP
+#line 50 "lexer.l"
 ECHO;
 	YY_BREAK
-#line 1000 "lex.yy.c"
+#line 1124 "lex.yy.c"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -1281,6 +1405,7 @@ static int yy_get_next_buffer (void)
 	char *yy_cp;
     
 	yy_current_state = (yy_start);
+	yy_current_state += YY_AT_BOL();
 
 	for ( yy_cp = (yytext_ptr) + YY_MORE_ADJ; yy_cp < (yy_c_buf_p); ++yy_cp )
 		{
@@ -1293,7 +1418,7 @@ static int yy_get_next_buffer (void)
 		while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 			{
 			yy_current_state = (int) yy_def[yy_current_state];
-			if ( yy_current_state >= 161 )
+			if ( yy_current_state >= 277 )
 				yy_c = yy_meta[yy_c];
 			}
 		yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
@@ -1321,11 +1446,11 @@ static int yy_get_next_buffer (void)
 	while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 		{
 		yy_current_state = (int) yy_def[yy_current_state];
-		if ( yy_current_state >= 161 )
+		if ( yy_current_state >= 277 )
 			yy_c = yy_meta[yy_c];
 		}
 	yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
-	yy_is_jam = (yy_current_state == 160);
+	yy_is_jam = (yy_current_state == 276);
 
 		return yy_is_jam ? 0 : yy_current_state;
 }
@@ -1363,6 +1488,10 @@ static int yy_get_next_buffer (void)
 		}
 
 	*--yy_cp = (char) c;
+
+    if ( c == '\n' ){
+        --yylineno;
+    }
 
 	(yytext_ptr) = yy_bp;
 	(yy_hold_char) = *yy_cp;
@@ -1440,6 +1569,12 @@ static int yy_get_next_buffer (void)
 	c = *(unsigned char *) (yy_c_buf_p);	/* cast for 8-bit char's */
 	*(yy_c_buf_p) = '\0';	/* preserve yytext */
 	(yy_hold_char) = *++(yy_c_buf_p);
+
+	YY_CURRENT_BUFFER_LVALUE->yy_at_bol = (c == '\n');
+	if ( YY_CURRENT_BUFFER_LVALUE->yy_at_bol )
+		
+    yylineno++;
+;
 
 	return c;
 }
@@ -1907,6 +2042,9 @@ static int yy_init_globals (void)
      * This function is called from yylex_destroy(), so don't allocate here.
      */
 
+    /* We do not touch yylineno unless the option is enabled. */
+    yylineno =  1;
+    
     (yy_buffer_stack) = NULL;
     (yy_buffer_stack_top) = 0;
     (yy_buffer_stack_max) = 0;
@@ -2001,5 +2139,9 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 59 "lexer.l"
+#line 50 "lexer.l"
 
+
+int yywrap() {
+    return 1;
+}

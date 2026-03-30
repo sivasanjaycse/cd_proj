@@ -49,67 +49,99 @@ extern int yydebug;
 # define YYTOKENTYPE
   enum yytokentype
   {
-    ID = 258,
-    STRING_LIT = 259,
-    INT_LIT = 260,
-    FLOAT_LIT = 261,
-    INT_TYPE = 262,
-    FLOAT_TYPE = 263,
-    STRING_TYPE = 264,
-    IF = 265,
-    ELSE = 266,
-    WHILE = 267,
-    PRINT = 268,
-    EQ = 269,
-    NEQ = 270,
-    LE = 271,
-    GE = 272,
-    LT = 273,
-    GT = 274,
-    ADD = 275,
-    SUB = 276,
-    MUL = 277,
-    DIV = 278,
-    ASSIGN = 279,
-    LOWER_THAN_ELSE = 280
+    VOID = 258,
+    CHARACTER = 259,
+    PRINTFF = 260,
+    SCANFF = 261,
+    INT = 262,
+    FLOAT = 263,
+    CHAR = 264,
+    FOR = 265,
+    IF = 266,
+    ELSE = 267,
+    TRUE = 268,
+    FALSE = 269,
+    NUMBER = 270,
+    FLOAT_NUM = 271,
+    ID = 272,
+    LE = 273,
+    GE = 274,
+    EQ = 275,
+    NE = 276,
+    GT = 277,
+    LT = 278,
+    AND = 279,
+    OR = 280,
+    STR = 281,
+    ADD = 282,
+    MULTIPLY = 283,
+    DIVIDE = 284,
+    SUBTRACT = 285,
+    UNARY = 286,
+    INCLUDE = 287,
+    RETURN = 288
   };
 #endif
 /* Tokens.  */
-#define ID 258
-#define STRING_LIT 259
-#define INT_LIT 260
-#define FLOAT_LIT 261
-#define INT_TYPE 262
-#define FLOAT_TYPE 263
-#define STRING_TYPE 264
-#define IF 265
-#define ELSE 266
-#define WHILE 267
-#define PRINT 268
-#define EQ 269
-#define NEQ 270
-#define LE 271
-#define GE 272
-#define LT 273
-#define GT 274
-#define ADD 275
-#define SUB 276
-#define MUL 277
-#define DIV 278
-#define ASSIGN 279
-#define LOWER_THAN_ELSE 280
+#define VOID 258
+#define CHARACTER 259
+#define PRINTFF 260
+#define SCANFF 261
+#define INT 262
+#define FLOAT 263
+#define CHAR 264
+#define FOR 265
+#define IF 266
+#define ELSE 267
+#define TRUE 268
+#define FALSE 269
+#define NUMBER 270
+#define FLOAT_NUM 271
+#define ID 272
+#define LE 273
+#define GE 274
+#define EQ 275
+#define NE 276
+#define GT 277
+#define LT 278
+#define AND 279
+#define OR 280
+#define STR 281
+#define ADD 282
+#define MULTIPLY 283
+#define DIVIDE 284
+#define SUBTRACT 285
+#define UNARY 286
+#define INCLUDE 287
+#define RETURN 288
 
 /* Value type.  */
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 120 "parser.y"
+#line 75 "parser.y"
+ 
+        struct var_name { 
+            char name[100]; 
+            struct node* nd;
+        } nd_obj;
 
-    double val;
-    char* str;
-    struct ASTNode* node;
+        struct var_name2 { 
+            char name[100]; 
+            struct node* nd;
+            char type[5];
+            double eval; /* Added to pass calculated math values up the tree */
+        } nd_obj2; 
 
-#line 113 "y.tab.h"
+        struct var_name3 {
+            char name[100];
+            struct node* nd;
+            char if_body[5];
+            char else_body[5];
+        } nd_obj3;
+    
+
+#line 145 "y.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
